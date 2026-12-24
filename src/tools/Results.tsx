@@ -4,6 +4,7 @@ import { useLocale } from '../i18n/context'
 import type { Report } from '../time/calculate'
 import { iso } from '../time/calendar'
 import { Button, Dot, IconButton, Panel } from '../ui/controls'
+import { haptic } from '../ui/haptics'
 import { springs } from '../ui/motion'
 import { SpaceCat } from '../ui/Space'
 import { Sticker } from '../ui/Sticker'
@@ -60,6 +61,7 @@ export function Results({ report, showWeekend }: { report: Report, showWeekend: 
     if (note) lines.push(translate(note))
     try {
       await navigator.clipboard.writeText(lines.join('\n'))
+      haptic('success')
       setFeedback('copied')
     } catch {
       setFeedback('copyFailed')

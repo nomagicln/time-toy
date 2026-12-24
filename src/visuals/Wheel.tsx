@@ -5,6 +5,7 @@ import type { Report } from '../time/calculate'
 import { asDate, clamp, firstDay, iso, lastDay, monthOf, move } from '../time/calendar'
 import { arcRanges, dayMarks, rings, type Ring } from '../time/scale'
 import { SpringNumber } from '../ui/SpringNumber'
+import { haptic } from '../ui/haptics'
 import { springs } from '../ui/motion'
 
 interface Props {
@@ -171,6 +172,7 @@ export const Wheel = memo(function Wheel({ report, year, value, hint, boundary, 
     const adjacent = move(base, Math.sign(turns), 'year')
     if (!state.handle) setRotation((state.rotation + state.sum) % 360)
     const next = base + Math.round((turns % 1) * Math.abs(adjacent - base))
+    if (event.pointerType === 'touch' && next !== (state.start ? report.start : value)) haptic('tick')
     if (state.start && changeStart) changeStart(clamp(next, firstDay, lastDay))
     else if (next !== value) set(next)
   }

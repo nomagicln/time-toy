@@ -439,7 +439,7 @@ main { position: relative; isolation: isolate; display: flex; flex-direction: co
   .fields { gap: 14px; }
 }
 @media (max-width: 800px) {
-  .app { --gutter: 18px; --top: 70px; }
+  .app { --gutter: 18px; --top: 60px; }
   .stars { mask-image: linear-gradient(90deg, black, transparent 21%, transparent 79%, black); }
   .today { display: none; }
   .parameters { padding: 8px 16px 0; }
@@ -462,7 +462,7 @@ main { position: relative; isolation: isolate; display: flex; flex-direction: co
   .lang-toggle .lang-label, .lang-toggle .lang-chevron { display: none; }
   .theme-toggle { height: 38px; gap: 1px; }
   .theme-toggle .button { width: 31px; height: 30px; }
-  .parameters { --toolbar-height: 230px; padding: 4px 12px 0; gap: 8px; }
+  .parameters { block-size: auto; padding: 4px 12px 8px; gap: 8px; }
   .fields { gap: 8px; }
   .field { gap: 6px; }
   .field-label { font-size: 12px; }
@@ -526,7 +526,7 @@ main { position: relative; isolation: isolate; display: flex; flex-direction: co
   .parameters { --toolbar-height: 178px; }
 }
 @media (min-width: 480px) and (max-width: 640px) {
-  .parameters { --toolbar-height: 184px; padding-top: 18px; }
+  .parameters { padding-top: 18px; }
 }
 @media (min-width: 960px) {
   .parameters .button { white-space: nowrap; }

@@ -5,7 +5,9 @@ import type { Report } from '../time/calculate'
 import { clamp, monthOf, yearOf } from '../time/calendar'
 import { limits } from '../time/scale'
 import { Button, Icon, IconButton, NumberField } from '../ui/controls'
+import { haptic } from '../ui/haptics'
 import { springs } from '../ui/motion'
+import { useMediaQuery } from '../ui/useMediaQuery'
 import { Wheel } from './Wheel'
 import { Tape } from './Tape'
 
@@ -26,7 +28,10 @@ interface Props {
 }
 
 export function Carousel({ view, select, report, today, value, label, change, changeStart, contextKey, resetCount, boundary }: Props) {
-  const { translate } = useLocale()
+  const { translate, direction } = useLocale()
+  const horizontal = useMediaQuery('(max-width: 540px)')
+  const previousIcon = horizontal ? direction === 'rtl' ? 'right' : 'left' : 'up'
+  const nextIcon = horizontal ? direction === 'rtl' ? 'left' : 'right' : 'down'
   const { first, last, wrap, low, high } = limits(report)
   const [focus, setFocus] = useState<{ context: string, year: number, reset: number } | null>(null)
   const year = clamp(focus?.context === contextKey && focus.reset === resetCount ? focus.year : yearOf(value), first, last)
@@ -65,14 +70,14 @@ export function Carousel({ view, select, report, today, value, label, change, ch
   return <div className="carousel" data-view={view}>
     <div className="view-switch" role="group" aria-label={translate('view')}
       onKeyDown={event => {
-        if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
+        if (event.key === 'ArrowUp' || event.key === 'ArrowDown' || (horizontal && (event.key === 'ArrowLeft' || event.key === 'ArrowRight'))) {
           event.preventDefault()
           flip()
         }
       }}>
-      <IconButton icon="up" label={translate('previous')} onClick={flip} />
+      <IconButton icon={previousIcon} label={translate('previous')} haptic="select" onClick={flip} />
       {(['wheel', 'tape'] as const).map(item => <Button key={item} className="view-option" feedback="press" aria-pressed={view === item}
-        onClick={() => select(item)}>
+        haptic="select" onClick={() => select(item)}>
         <AnimatePresence initial={false}>
           {view === item && <motion.span className="motion-pill view-pill" initial={{ scale: 0.84 }}
             animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.94, transition: { duration: 0.12 } }}
@@ -80,14 +85,18 @@ export function Carousel({ view, select, report, today, value, label, change, ch
         </AnimatePresence>
         <Icon name={item} size={22} /><span>{translate(item)}</span>
       </Button>)}
-      <IconButton icon="down" label={translate('next')} onClick={flip} />
+      <IconButton icon={nextIcon} label={translate('next')} haptic="select" onClick={flip} />
     </div>
     <div className="stage" ref={stage}
       onPointerDown={event => { touch.current = event.pointerType === 'touch' ? event.clientY : null }}
       onPointerCancel={() => { touch.current = null }}
       onPointerUp={event => {
         if (touch.current !== null && Math.abs(touch.current - event.clientY) > 42) {
-          select(touch.current > event.clientY ? 'tape' : 'wheel')
+          const next = touch.current > event.clientY ? 'tape' : 'wheel'
+          if (next !== view) {
+            select(next)
+            haptic('select')
+          }
         }
         touch.current = null
       }}>

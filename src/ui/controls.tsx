@@ -5,6 +5,7 @@ import { ArrowLeftRight, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronR
   X, ChevronsLeft, ChevronsRight, type LucideProps } from 'lucide-react'
 import { clamp } from '../time/calendar'
 import { useLocale } from '../i18n/context'
+import { haptic, type HapticFeedback } from './haptics'
 import { springs, useInteraction } from './motion'
 
 const icons = {
@@ -22,9 +23,9 @@ export function Icon({ name, size = 18, ...props }: LucideProps & { name: IconNa
 
 type ButtonProps = Omit<ComponentPropsWithRef<typeof motion.button>, 'ref' | 'onPointerMove' | 'onPointerDown' | 'onPointerLeave'>
   & Pick<HTMLMotionProps<'button'>, 'onPointerMove' | 'onPointerDown' | 'onPointerLeave'>
-  & { ref?: ComponentPropsWithRef<'button'>['ref'], feedback?: 'lift' | 'press' | 'none' }
+  & { ref?: ComponentPropsWithRef<'button'>['ref'], feedback?: 'lift' | 'press' | 'none', haptic?: HapticFeedback }
 
-export function Button({ className = '', feedback = 'lift', disabled, onPointerDown, onPointerMove, onPointerLeave, ...props }: ButtonProps) {
+export function Button({ className = '', feedback = 'lift', haptic: hapticFeedback = 'tap', disabled, onPointerDown, onPointerMove, onPointerLeave, ...props }: ButtonProps) {
   const { burst } = useInteraction()
   const reduced = useReducedMotion()
   const hover = feedback === 'lift' && !disabled && !reduced ? { y: -1, scale: 1.015 } : undefined
@@ -33,7 +34,9 @@ export function Button({ className = '', feedback = 'lift', disabled, onPointerD
     data-feedback={feedback} whileHover={hover} whileTap={tap} transition={springs.tactile}
     onPointerDown={event => {
       onPointerDown?.(event)
-      if (!event.defaultPrevented && !disabled && event.button === 0 && feedback !== 'none') burst(event.clientX, event.clientY)
+      if (event.defaultPrevented || disabled || event.button !== 0) return
+      if (event.pointerType === 'touch' && event.isPrimary) haptic(hapticFeedback)
+      if (feedback !== 'none') burst(event.clientX, event.clientY)
     }}
     onPointerMove={event => {
       onPointerMove?.(event)
