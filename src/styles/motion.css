@@ -1,0 +1,75 @@
+.click-sparks {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 90;
+}
+.click-burst {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+.click-spark {
+  position: absolute;
+  left: -3px;
+  top: -3px;
+  display: block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px #ffffff33;
+}
+.click-spark.star {
+  width: 9px;
+  height: 9px;
+  left: -4.5px;
+  top: -4.5px;
+  border-radius: 0;
+  clip-path: polygon(50% 0, 63% 35%, 100% 50%, 63% 65%, 50% 100%, 37% 65%, 0 50%, 37% 35%);
+  box-shadow: none;
+}
+.calendar { transform-origin: top left; }
+.lang-options { transform-origin: top right; }
+[dir="rtl"] .calendar { transform-origin: top right; }
+[dir="rtl"] .lang-options { transform-origin: top left; }
+html[data-transition] .icon-button[data-tip]::after { content: none; }
+html[data-transition]::view-transition-old(root),
+html[data-transition]::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+html[data-transition="theme"]::view-transition-old(root) { z-index: 1; }
+html[data-transition="theme"]::view-transition-new(root) {
+  z-index: 2;
+  will-change: clip-path;
+  animation: theme-reveal .64s cubic-bezier(.22, .8, .24, 1) both;
+}
+@keyframes theme-reveal {
+  from { clip-path: circle(0 at var(--vt-x, 100%) var(--vt-y, 50%)); }
+  to { clip-path: circle(var(--vt-radius, 150vmax) at var(--vt-x, 100%) var(--vt-y, 50%)); }
+}
+html[data-transition="language"]::view-transition-old(root) { z-index: 1; }
+html[data-transition="language"]::view-transition-new(root) {
+  z-index: 2;
+  will-change: clip-path;
+  animation: page-roll .46s cubic-bezier(.38, 0, .2, 1) both;
+}
+@keyframes page-roll {
+  from { clip-path: inset(0 0 100%); }
+  to { clip-path: inset(0); }
+}
+
+@media (max-width: 1010px) {
+  nav[data-open="true"] { animation: drawer-in .26s cubic-bezier(.2, .78, .28, 1) both; }
+  @keyframes drawer-in { from { opacity: .4; transform: translateX(-18px); } to { opacity: 1; transform: translateX(0); } }
+}
+html[dir="rtl"] nav[data-open="true"] { animation-name: drawer-in-rtl; }
+@keyframes drawer-in-rtl { from { opacity: .4; transform: translateX(18px); } to { opacity: 1; transform: translateX(0); } }
+@media (prefers-reduced-motion: reduce) {
+  .button::before { display: none; }
+  .click-sparks { display: none; }
+}
