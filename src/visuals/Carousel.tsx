@@ -30,6 +30,7 @@ interface Props {
 export function Carousel({ view, select, report, today, value, label, change, changeStart, contextKey, resetCount, boundary }: Props) {
   const { translate, direction } = useLocale()
   const horizontal = useMediaQuery('(max-width: 540px)')
+  const mobile = useMediaQuery('(max-width: 640px)')
   const previousIcon = horizontal ? direction === 'rtl' ? 'right' : 'left' : 'up'
   const nextIcon = horizontal ? direction === 'rtl' ? 'left' : 'right' : 'down'
   const { first, last, wrap, low, high } = limits(report)
@@ -37,10 +38,13 @@ export function Carousel({ view, select, report, today, value, label, change, ch
   const year = clamp(focus?.context === contextKey && focus.reset === resetCount ? focus.year : yearOf(value), first, last)
   const selectYear = (next: number) => setFocus({ context: contextKey, year: next, reset: resetCount })
   const more = view === 'wheel' ? first !== last && !wrap : (last - first) * 12 + monthOf(high) - monthOf(low) >= 12
-  const action = translate(view === 'wheel' ? 'rotate' : 'pickDay')
+  const [month, setMonth] = useState<number | null>(null)
+  useEffect(() => setMonth(null), [mobile, view, report, year, resetCount])
+  const overview = view === 'tape' && mobile && month === null
+  const action = translate(view === 'wheel' ? 'rotate' : overview ? 'zoomMonth' : 'pickDay')
   const hint = `${action} · ${label}`
   const stage = useRef<HTMLDivElement>(null)
-  const touch = useRef<number | null>(null)
+  const touch = useRef<{ id: number, x: number, y: number } | null>(null)
   const [showTape, setShowTape] = useState(view === 'tape')
   const flip = () => select(view === 'wheel' ? 'tape' : 'wheel')
   useEffect(() => {
@@ -75,7 +79,7 @@ export function Carousel({ view, select, report, today, value, label, change, ch
           flip()
         }
       }}>
-      <IconButton icon={previousIcon} label={translate('previous')} haptic="select" onClick={flip} />
+      <IconButton icon={previousIcon} size={15} label={translate('previous')} haptic="select" onClick={flip} />
       {(['wheel', 'tape'] as const).map(item => <Button key={item} className="view-option" feedback="press" aria-pressed={view === item}
         haptic="select" onClick={() => select(item)}>
         <AnimatePresence initial={false}>
@@ -85,28 +89,36 @@ export function Carousel({ view, select, report, today, value, label, change, ch
         </AnimatePresence>
         <Icon name={item} size={22} /><span>{translate(item)}</span>
       </Button>)}
-      <IconButton icon={nextIcon} label={translate('next')} haptic="select" onClick={flip} />
+      <IconButton icon={nextIcon} size={15} label={translate('next')} haptic="select" onClick={flip} />
     </div>
     <div className="stage" ref={stage}
-      onPointerDown={event => { touch.current = event.pointerType === 'touch' ? event.clientY : null }}
+      onPointerDown={event => {
+        // Wheel drags stop propagation. Keep the calendar and the margins available for page scrolling.
+        const swipe = event.pointerType === 'touch' && event.isPrimary && (event.target as Element).closest('.dial, .tape-result')
+        touch.current = swipe ? { id: event.pointerId, x: event.clientX, y: event.clientY } : null
+      }}
       onPointerCancel={() => { touch.current = null }}
       onPointerUp={event => {
-        if (touch.current !== null && Math.abs(touch.current - event.clientY) > 42) {
-          const next = touch.current > event.clientY ? 'tape' : 'wheel'
+        const start = touch.current
+        touch.current = null
+        if (!start || start.id !== event.pointerId) return
+        const dy = start.y - event.clientY
+        if (Math.abs(dy) > Math.max(42, Math.abs(start.x - event.clientX))) {
+          const next = dy > 0 ? 'tape' : 'wheel'
           if (next !== view) {
             select(next)
-            haptic('select')
+            haptic('select', event.nativeEvent)
           }
         }
-        touch.current = null
       }}>
       <motion.div className="slides" data-view={view} initial={false}
         animate={{ y: view === 'wheel' ? '0%' : '-100%' }} transition={{ type: 'tween', duration: 0.42, ease: [0.22, 0.8, 0.25, 1] }}>
         <div className="slide" inert={view !== 'wheel'}>
-          <Wheel report={report} year={year} value={value} hint={hint} boundary={boundary} change={change} changeStart={changeStart} resetCount={resetCount} />
+          <Wheel report={report} year={year} value={value} label={label} hint={hint} boundary={boundary} change={change} changeStart={changeStart} resetCount={resetCount} />
         </div>
         <div className="slide" inert={view !== 'tape'}>
-          {(showTape || view === 'tape') && <Tape report={report} today={today} year={year} change={change} />}
+          {(showTape || view === 'tape') && <Tape report={report} today={today} year={year} value={value} change={change}
+            boundary={boundary} month={mobile ? month : null} zoomMonth={mobile ? setMonth : undefined} />}
         </div>
       </motion.div>
     </div>
@@ -116,7 +128,7 @@ export function Carousel({ view, select, report, today, value, label, change, ch
         <NumberField min={first} max={last} value={year} label={translate('year')} onChange={selectYear} />
         <IconButton icon="last" label={`${translate('year')} ${last}`} disabled={year === last} onClick={() => selectYear(last)} />
       </div>}
-      <span className="hint"><Icon name="hand" size={16} /><span>{action}<span className="hint-target"> · {label}</span></span></span>
+      <span className="hint"><Icon name="hand" size={16} /><span>{action}{!overview && <span className="hint-target"> · {label}</span>}</span></span>
     </div>
   </div>
 }

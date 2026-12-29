@@ -9,7 +9,7 @@ import { dateLabel, Parameters } from './Parameters'
 import { Results } from './Results'
 
 export function Workbench({ mode }: { mode: Mode }) {
-  const { translate } = useLocale()
+  const { translate, number } = useLocale()
   const today = useToday()
   const [saved, setSaved] = useState<Partial<Record<Mode, Inputs>>>({})
   const [calendar, setCalendar] = useState<Pick<Inputs, 'holidays' | 'makeup'>>({ holidays: [], makeup: [] })
@@ -35,7 +35,10 @@ export function Workbench({ mode }: { mode: Mode }) {
   const change = useCallback((value: number) => update({ [field]: value }), [update, field])
   const changeStart = useCallback((value: number) => update(mode === 'anniversary' ? { birthday: value } : { start: value }), [mode, update])
   const pair = ['distance', 'calendar', 'anniversary'].includes(mode) || (mode === 'business' && inputs.businessMode === 'count')
-  const showWeekend = controlsCalendar && !inputs.holidays.length && !inputs.makeup.length
+  const customCalendar = inputs.holidays.length || inputs.makeup.length
+  const calendarNote = customCalendar && (controlsCalendar || mode === 'distance' || mode === 'countdown')
+    ? `${translate('holidays')} ${number(inputs.holidays.length)} · ${translate('makeup')} ${number(inputs.makeup.length)}`
+    : controlsCalendar ? translate('weekend') : undefined
   const boundary = pair && (mode === 'distance' || mode === 'business')
     ? translate(inputs.includeStart ? inputs.includeEnd ? 'boundaryBoth' : 'boundaryStart' : inputs.includeEnd ? 'boundaryEnd' : 'boundaryNone')
     : undefined
@@ -45,7 +48,7 @@ export function Workbench({ mode }: { mode: Mode }) {
     <div className="workspace">
       <Carousel resetCount={resetCount} contextKey={mode} report={report} view={view} select={setView} today={today} boundary={boundary} changeStart={pair ? changeStart : undefined}
         change={change} value={inputs[field]} label={translate(dateLabel(mode, field, inputs))} />
-      <Results report={report} showWeekend={showWeekend} />
+      <Results report={report} calendarNote={calendarNote} boundary={boundary} />
     </div>
   </main>
 }

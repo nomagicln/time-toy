@@ -3,7 +3,7 @@ import { day, elapsed, firstDay, isoWeek, lastDay, monthLength, monthOf, move,
 import type { Inputs, Mode } from './model.ts'
 
 type Metric = 'weeks' | 'workdays' | 'rest' | 'total' | 'wholeMonths' | 'fromToday' |
-  'weekNumber' | 'skipped' | 'remindOn' | 'untilStart' | 'ageDays' | 'nextAnniversary' |
+  'weekNumber' | 'skipped' | 'untilStart' | 'ageDays' | 'nextAnniversary' |
   'untilNext' | 'dayIndex' | 'quarter' | 'yearType' | 'monthDays' | 'progress' |
   'remaining' | 'passed' | 'firstLength' | 'secondLength' | 'occurrences'
 type Headline = 'distanceResult' | 'calendarResult' | 'target' | 'workingResult' | 'latest' |
@@ -21,6 +21,7 @@ export interface Report {
   stats: [Metric, Value][]
   start: number
   end: number
+  reminder?: number
   ranges: Range[]
   note?: 'reversed' | 'beforeBirth' | 'missing' | 'separate' | 'insideFirst' |
     'insideSecond' | 'partial' | 'today' | 'outside' | 'excludesStart'
@@ -41,12 +42,13 @@ export function calculate(mode: Mode, inputs: Inputs, today: number): Report {
   const offset = direction * quantity
   const report = (from: number, to: number, headline: Headline, result: Value,
     stats: Report['stats'], note?: Report['note'], ranges = [ordered(from, to)]): Report => {
-    if (Math.min(from, to, ...ranges.map(range => range[0])) < firstDay ||
+    const reminder = headline === 'latest' ? from - inputs.reminder : undefined
+    if (Math.min(from, to, reminder ?? from, ...ranges.map(range => range[0])) < firstDay ||
         Math.max(from, to, ...ranges.map(range => range[1])) > lastDay) {
       return { start, end: start, headline, result: { kind: 'key', amount: 'none' },
         stats: [], ranges: [], note: 'outside', isWork }
     }
-    return { start: from, end: to, headline, result, stats, note, ranges, isWork }
+    return { start: from, end: to, headline, result, stats, note, ranges, reminder, isWork }
   }
 
   switch (mode) {
@@ -81,10 +83,9 @@ export function calculate(mode: Mode, inputs: Inputs, today: number): Report {
     }
     case 'deadline': {
       const target = inputs.lead === 'workday' ? shift(end, -quantity) : move(end, -quantity, inputs.lead)
-      const reminder = target - inputs.reminder
-      return report(reminder, end, 'latest', date(target), [
-        ['remindOn', date(reminder)], ['total', days(end - target)], ['untilStart', { kind: 'signed', amount: target - today }],
-      ], undefined, [[target, end]])
+      return report(target, end, 'latest', date(target), [
+        ['total', days(end - target)], ['untilStart', { kind: 'signed', amount: target - today }],
+      ])
     }
     case 'countdown': {
       const total = Math.abs(end - today)

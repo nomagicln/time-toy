@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState, type ComponentPropsWithRef, type ReactNode } from 'react'
 import { LayoutGroup, motion, useReducedMotion, type HTMLMotionProps } from 'motion/react'
-import { ArrowLeftRight, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronUp,
+import { ArrowLeftRight, Bell, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronUp,
   CircleDotDashed, Copy, Globe2, Grip, Hand, Menu, Minus, Moon, Plus, RotateCcw, Sun,
   X, ChevronsLeft, ChevronsRight, type LucideProps } from 'lucide-react'
 import { clamp } from '../time/calendar'
@@ -12,7 +12,7 @@ const icons = {
   swap: ArrowLeftRight, date: CalendarDays, check: Check, down: ChevronDown, left: ChevronLeft,
   right: ChevronRight, up: ChevronUp, wheel: CircleDotDashed, copy: Copy, language: Globe2, tape: Grip,
   hand: Hand, menu: Menu, minus: Minus, dark: Moon, plus: Plus, reset: RotateCcw, light: Sun,
-  close: X, first: ChevronsLeft, last: ChevronsRight,
+  close: X, first: ChevronsLeft, last: ChevronsRight, bell: Bell,
 }
 type IconName = keyof typeof icons
 
@@ -28,6 +28,7 @@ type ButtonProps = Omit<ComponentPropsWithRef<typeof motion.button>, 'ref' | 'on
 export function Button({ className = '', feedback = 'lift', haptic: hapticFeedback = 'tap', disabled, onPointerDown, onPointerMove, onPointerLeave, ...props }: ButtonProps) {
   const { burst } = useInteraction()
   const reduced = useReducedMotion()
+  const pendingTouch = useRef<number | null>(null)
   const hover = feedback === 'lift' && !disabled && !reduced ? { y: -1, scale: 1.015 } : undefined
   const tap = reduced || feedback === 'none' ? undefined : feedback === 'lift' ? { y: 0.3, scale: 0.97 } : { scale: 0.975 }
   return <motion.button type="button" className={`button ${className}`} disabled={disabled} {...props}
@@ -35,8 +36,24 @@ export function Button({ className = '', feedback = 'lift', haptic: hapticFeedba
     onPointerDown={event => {
       onPointerDown?.(event)
       if (event.defaultPrevented || disabled || event.button !== 0) return
-      if (event.pointerType === 'touch' && event.isPrimary) haptic(hapticFeedback)
+      if (event.pointerType === 'touch' && event.isPrimary) {
+        pendingTouch.current = haptic(hapticFeedback, event.nativeEvent) === 'deferred' ? event.pointerId : null
+      }
       if (feedback !== 'none') burst(event.clientX, event.clientY)
+    }}
+    onPointerUp={event => {
+      props.onPointerUp?.(event)
+      if (pendingTouch.current !== event.pointerId) return
+      pendingTouch.current = null
+      if (!disabled && !event.defaultPrevented) haptic(hapticFeedback, event.nativeEvent)
+    }}
+    onPointerCancel={event => {
+      if (pendingTouch.current === event.pointerId) pendingTouch.current = null
+      props.onPointerCancel?.(event)
+    }}
+    onLostPointerCapture={event => {
+      if (pendingTouch.current === event.pointerId) pendingTouch.current = null
+      props.onLostPointerCapture?.(event)
     }}
     onPointerMove={event => {
       onPointerMove?.(event)

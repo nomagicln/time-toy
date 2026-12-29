@@ -100,6 +100,13 @@ nav {
   50% { transform: translateY(-4px) rotate(.8deg); }
 }
 .menu-trigger, .close-nav { display: none; }
+.menu-trigger.button { background: transparent; }
+.menu-trigger::before { content: none; }
+.menu-trigger > svg:first-child { color: var(--sub); transition: color var(--motion-fast) var(--ease-out); }
+.menu-trigger:is(:active, :focus-visible) > svg:first-child { color: var(--blue-text); }
+@media (hover: hover) {
+  .menu-trigger:hover > svg:first-child { color: var(--blue-text); }
+}
 main, .toolbar { width: min(100% - var(--gutter) * 2, 1360px); min-width: 0; margin-inline: auto; }
 .toolbar { display: flex; align-items: center; gap: 16px; position: relative; z-index: 16; }
 .today, .lang-toggle, .theme-toggle { display: flex; align-items: center; }
@@ -147,35 +154,15 @@ main { position: relative; isolation: isolate; display: flex; flex-direction: co
   block-size: var(--toolbar-height);
   padding: 12px clamp(18px, 2vw, 32px) 0;
 }
-.fields, .date-pair { display: flex; align-items: flex-end; }
-.fields { flex: 1; flex-wrap: wrap; gap: 12px clamp(8px, 1vw, 14px); min-width: 0; }
-.fields > * { flex: 1 1 150px; min-width: 0; max-width: 100%; }
-.fields > .field:only-child { max-width: 270px; }
-.fields > .date-field { flex-basis: 152px; max-width: 280px; }
-.fields > .multi-field { flex-basis: 220px; }
-.fields > .number-field { flex-basis: 100px; max-width: 195px; }
-.date-pair { gap: clamp(8px, .8vw, 14px); min-width: 0; flex-basis: 325px; }
-.fields > .option-direction, .fields > .option-intervalMode, .fields > .option-weekStart { flex-basis: 108px; }
-.fields > .option-businessMode { flex-basis: 134px; }
-.fields > .option-roll { flex-basis: 128px; }
-.fields > .option-period { flex-basis: 205px; }
-.fields > .option-lead { flex-basis: 215px; }
-.fields > .option-weekday { flex-basis: 220px; }
-.fields > .option-recurrence { flex-basis: 220px; }
-.fields > .option-unit { flex-basis: 255px; }
-.option-lead .button, .option-direction .button, .option-businessMode .button { padding-inline: 3px; }
-.option-lead .button { font-size: 12px; line-height: 1.15; }
-.option-direction .button, .option-businessMode .button { font-size: 12px; }
-.option-intervalMode .button, .option-roll .button, .option-unit .button, .option-period .button, .option-lead .button, .option-recurrence .button {
-  font-size: 12px;
-  padding-inline: 2px;
-  line-height: 1.15;
+.fields, .date-pair { display: grid; align-items: end; min-width: 0; }
+.fields { flex: 1; column-gap: 14px; }
+.fields > * { min-width: 0; }
+.date-pair {
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: clamp(8px, .8vw, 14px);
 }
-.date-control { padding-inline: 11px 3px; }
 .date-control .icon-button { width: 32px; }
 .date-control input { font-size: 15.5px; }
-.mode-calendar .date-pair { max-width: 600px; }
-.date-pair .date-field { flex: 1; }
 @media (min-width: 960px) {
   .mode-interval .fields {
     display: grid;
@@ -200,19 +187,20 @@ main { position: relative; isolation: isolate; display: flex; flex-direction: co
 .reset { align-self: flex-start; margin-top: 30px; color: var(--muted); border: 1px solid transparent; border-radius: 50%; width: 40px; height: 40px; transition: color var(--motion-fast), border-color var(--motion-fast), background-color var(--motion-fast); }
 .reset:hover { color: var(--ink); border-color: var(--line); }
 .reset:hover svg { rotate: -65deg; }
-.option-weekday .button { padding-inline: 4px; }
 .shortcuts { display: none; gap: 7px; }
 .shortcuts .button { flex: 1; background: var(--control); min-height: 36px; color: var(--sub); font-size: 13px; }
-.exceptions { flex: 0 0 auto; align-self: flex-end; }
+.exceptions { align-self: end; }
 .exceptions-toggle {
-  width: var(--control-height);
+  container-type: inline-size;
+  width: 100%;
   height: var(--control-height);
-  padding: 0;
-  border: 1px solid var(--line);
-  border-radius: var(--control-radius);
-  background-color: var(--control);
-  box-shadow: var(--control-shadow);
-  color: var(--sub);
+  gap: 6px;
+  white-space: nowrap;
+}
+.exceptions-short { display: none; }
+@container (max-width: 178px) {
+  .exceptions-label { display: none; }
+  .exceptions-short { display: inline; }
 }
 .exceptions-count {
   position: absolute;
@@ -318,7 +306,16 @@ main { position: relative; isolation: isolate; display: flex; flex-direction: co
 .route-dates { display: grid; gap: 17px; flex: 1; position: relative; min-width: 0; }
 .route-dates::before { content: ''; position: absolute; border-inline-start: 1.5px dotted var(--orbit); inset-inline-start: 4.5px; top: 15px; bottom: 15px; opacity: .8; }
 .waypoint { display: flex; gap: 10px; align-items: center; color: var(--ink); font-size: clamp(14px, 1.16vw, 18px); font-weight: 780; line-height: 1.35; }
+.route-date { min-width: 0; }
 .waypoint time { text-wrap: balance; }
+.route-dates.schedule { gap: 11px; }
+.schedule::before { inset-block: 21px; }
+.schedule .route-date { display: grid; gap: 2px; }
+.date-role { font-size: 12px; color: var(--muted); font-weight: 700; line-height: 1.3; }
+.reminder > svg { position: relative; flex: none; margin-inline: -2px; color: var(--purple); background: var(--panel); }
+.reminder .weekday { color: var(--purple); background: var(--purple-soft); }
+.calendar-note { display: flex; align-items: center; justify-content: center; gap: 6px; }
+.calendar-note svg { flex: none; }
 .waypoint:not(:lang(zh), :lang(ja)) { font-size: 14px; gap: 7px; }
 .waypoint .dot { position: relative; width: 12px; height: 12px; box-shadow: 0 0 0 4px var(--panel); }
 .departure .dot { background: var(--blue); }
@@ -338,7 +335,7 @@ main { position: relative; isolation: isolate; display: flex; flex-direction: co
 .metric-list { display: grid; grid-template-columns: minmax(0, 1fr); }
 .ratio-bar {
   height: 6px;
-  margin: 16px 22px 9px;
+  margin: 0 6% 16px;
   border-radius: 999px;
   background: var(--ratio-rest);
   overflow: hidden;
@@ -378,9 +375,12 @@ main { position: relative; isolation: isolate; display: flex; flex-direction: co
 .metric:nth-child(2) .metric-icon { background: var(--gold-soft); }
 .metric:nth-child(3) .metric-icon, .metric-skipped .metric-icon { background: var(--purple-soft); }
 .metric > span { line-height: 20px; }
+.share { display: flex; gap: 5px; align-items: center; color: var(--muted); font: 700 12px/1.4 var(--font-sans); }
+.share::before { content: ''; width: 7px; height: 7px; border-radius: var(--radius-pill); background: var(--ratio-work); }
+.metric-rest .share::before { background: var(--ratio-rest); }
 .metric strong { color: var(--sub); font-size: 15px; font-weight: 700; margin-inline-start: auto; text-align: end; line-height: 28px; }
 .metric b { font: 570 clamp(25px, 2.1vw, 34px)/1.1 var(--display); color: var(--ink); margin: 0 3px; font-variant-numeric: tabular-nums; }
-.metric-remindOn b, .metric-nextAnniversary b { font-family: inherit; font-weight: 800; font-size: 17px; margin: 0; }
+.metric-nextAnniversary b { font-family: inherit; font-weight: 800; font-size: 17px; margin: 0; }
 .compact .metric-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .compact .metric { padding: 12px 16px; display: grid; gap: 5px; grid-template-columns: auto 1fr; font-size: 13px; }
 .compact .metric + .metric { border-top: 0; }
@@ -414,11 +414,8 @@ main { position: relative; isolation: isolate; display: flex; flex-direction: co
   .metric-icon { width: 39px; height: 39px; border-radius: 13px; }
   .metric strong, .metric { font-size: 14px; }
   .parameters { padding-inline: 18px; gap: 14px; }
-  .date-pair { flex-basis: 325px; gap: 10px; }
-  .date-control { padding-inline-start: 11px; }
+  .date-pair { gap: 10px; }
   .date-control input { font-size: 15px; }
-  .segments .button { padding-inline: 6px; }
-  .option-weekday .button { padding-inline: 5px; }
 }
 @media (min-width: 801px) and (max-width: 1365px) {
   .route { padding-inline: 14px; gap: 6px; }
@@ -431,12 +428,21 @@ main { position: relative; isolation: isolate; display: flex; flex-direction: co
   .navigation { position: relative; height: auto; align-self: center; margin-inline-start: var(--gutter); grid-row: 1; }
   nav { display: none; width: min(290px, 86vw); position: fixed; inset: 0 auto 0 0; box-shadow: 0 0 0 100vw #03051994; }
   nav[data-open="true"] { display: flex; }
-  .menu-trigger { display: flex; gap: 10px; min-height: 42px; color: var(--ink); font-weight: 800; }
+  .menu-trigger {
+    display: flex;
+    gap: 10px;
+    min-height: 42px;
+    /* Give the inset focus ring room without moving the title or narrowing long labels. */
+    margin-inline: -6px;
+    padding-inline: 6px;
+    max-inline-size: calc(100% + 12px);
+    color: var(--ink);
+    font-weight: 800;
+  }
   .close-nav { display: inline-flex; margin-inline-start: auto; }
   .toolbar { width: auto; margin-inline: 16px var(--gutter); gap: 9px; }
   .today { margin-inline-start: auto; }
   main { grid-column: 1 / 3; }
-  .fields { gap: 14px; }
 }
 @media (max-width: 800px) {
   .app { --gutter: 18px; --top: 60px; }
@@ -449,7 +455,6 @@ main { position: relative; isolation: isolate; display: flex; flex-direction: co
   .metric { min-height: 66px; padding-block: 11px; }
   .waypoint { font-size: 16px; }
   .waypoint .weekday { margin-inline-start: 6px; }
-  .fields > .date-field, .fields > .number-field { flex: 1 1 155px; max-width: 100%; }
 }
 @media (max-width: 640px) {
   :root { --control-height: 44px; --control-radius: 12px; --radius: 19px; }
@@ -466,37 +471,24 @@ main { position: relative; isolation: isolate; display: flex; flex-direction: co
   .fields { gap: 8px; }
   .field { gap: 6px; }
   .field-label { font-size: 12px; }
-  .fields > .field:only-child { max-width: none; }
-  .fields > .date-field { flex: 1 1 120px; max-width: 100%; }
-  .fields > .number-field { flex: 1 1 96px; max-width: 100%; }
-  .fields > .option-direction { flex-basis: 95px; }
-  .fields > .option-businessMode { flex-basis: 95px; }
-  .fields > .option-intervalMode { flex-basis: 95px; }
-  .fields > .option-roll { flex-basis: 100px; }
-  .fields > .option-period { flex-basis: 100px; }
-  .fields > .option-lead { flex-basis: 105px; }
-  .fields > .option-recurrence { flex-basis: 112px; }
-  .fields > .option-weekday { flex-basis: 100px; }
-  .fields > .option-unit { flex-basis: 100px; }
-  .date-pair { gap: 6px; flex-basis: 283px; }
-  .picker-toggle { padding-block: 0; padding-inline: 9px 8px; gap: 4px; font-size: 12.5px; white-space: normal; line-height: 1.12; text-align: start; }
-  .date-control { padding-inline: 8px 3px; }
+  .date-pair { gap: 4px; }
   .date-control .icon-button { width: 28px; }
   .date-control input { letter-spacing: 0; font-size: 14px; }
   .number-control { padding: 0 2px; }
   .number-control .icon-button { width: 26px; height: 30px; }
   .number-control input { font-size: 16px; }
-  .swap { width: 28px; height: 28px; margin-bottom: 8px; }
-  .swap svg { width: 15px; }
+  .swap { width: var(--control-height); height: var(--control-height); margin-bottom: 0; }
   .parameters .reset { margin: 30px 0 0; width: 32px; height: 32px; }
   .reset svg { width: 16px; }
-  .results { --cat-width: 92px; gap: 12px; padding-top: 27px; }
+  .workspace { padding-block-start: 14px; gap: 6px; }
+  .results { --cat-width: 86px; gap: 10px; padding-top: 27px; }
+  .copy { width: 40px; height: 40px; }
   .metric, .route { padding-inline: 15px; }
   .route { padding-block: 16px; }
   .route-dates { gap: 14px; }
   .waypoint { font-size: 14px; gap: 7px; }
   .waypoint .weekday { margin-inline-start: 0; }
-  .statistics { gap: 11px; }
+  .ratio-bar { margin-block-end: 12px; }
   .metric strong { font-size: 13px; }
   .metric-icon { width: 37px; height: 37px; }
   .metric-icon svg { width: 28px; }
@@ -507,20 +499,16 @@ main { position: relative; isolation: isolate; display: flex; flex-direction: co
   .date-control input { font-size: 12.5px; }
   .date-control .icon-button { width: 23px; }
   .date-control .icon-button svg { width: 15px; }
-  .date-pair { gap: 3px; }
   .menu-trigger .sticker { display: none; }
   .route { padding: 14px 12px; gap: 6px; }
   .route-dates { gap: 14px; }
   .waypoint { font-size: 12px; gap: 4px; }
   .waypoint .weekday { font-size: 10px; padding: 2px 5px; line-height: 16px; }
-  .copy { width: 30px; height: 30px; }
+  .copy { width: 36px; height: 40px; }
   .metric { padding-inline: 12px; gap: 8px; }
   .metric > span { font-size: 12px; line-height: 18px; }
   .metric strong { font-size: 12px; }
   .metric b { font-size: 22px; }
-}
-@media (max-width: 340px) {
-  .date-control { padding-inline: 4px 1px; }
 }
 @media (min-width: 641px) and (max-width: 959px) {
   .parameters { --toolbar-height: 178px; }
@@ -530,25 +518,11 @@ main { position: relative; isolation: isolate; display: flex; flex-direction: co
 }
 @media (min-width: 960px) {
   .parameters .button { white-space: nowrap; }
-  .option-direction .button,
-  .option-businessMode .button { padding-inline: 3px; }
-  .option-intervalMode .button,
-  .option-period .button,
-  .option-lead .button,
-  .option-unit .button { padding-inline: 2px; }
-  .fields {
-    display: grid;
-    align-items: end;
-    column-gap: 14px;
-    row-gap: 0;
-  }
-  .fields > .field,
-  .fields > .field:only-child { max-width: none; }
   .mode-properties .fields,
   .mode-countdown .fields { grid-template-columns: minmax(0, 270px); }
   .mode-calendar .fields { grid-template-columns: minmax(0, 600px); }
   .mode-anniversary .fields { grid-template-columns: repeat(2, minmax(0, 300px)); }
-  .mode-distance .fields { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); }
+  .mode-distance .fields { grid-template-columns: minmax(0, 600px) clamp(160px, 19%, 200px); }
   .mode-distance .fields > .option-inclusion { grid-column: 2; grid-row: 1; }
   .mode-arithmetic .fields {
     grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr) minmax(0, .78fr) minmax(0, .8fr) minmax(0, 1.12fr);
@@ -560,22 +534,24 @@ main { position: relative; isolation: isolate; display: flex; flex-direction: co
   .mode-arithmetic .fields > .option-roll { grid-column: 5; grid-row: 1; }
   .mode-business .fields {
     --operation-col: clamp(170px, 18%, 210px);
-    --date-col: clamp(172px, 22%, 220px);
+    --date-col: clamp(150px, 19%, 220px);
+    --exceptions-col: clamp(122px, calc(65% - 404px), 190px);
+    column-gap: 8px;
   }
   .mode-business:not(:has(.date-pair)) .fields {
-    grid-template-columns: var(--operation-col) var(--date-col) minmax(0, 1fr) minmax(0, 1fr) 46px;
+    grid-template-columns: var(--operation-col) var(--date-col) repeat(2, minmax(0, 1fr)) var(--exceptions-col);
   }
   .mode-business:has(.date-pair) .fields {
-    grid-template-columns: var(--operation-col) var(--date-col) 35px var(--date-col) minmax(0, 1fr) 46px;
+    grid-template-columns: var(--operation-col) var(--date-col) 35px var(--date-col) minmax(0, 1fr) var(--exceptions-col);
   }
   .mode-business .fields > .option-businessMode { grid-column: 1; grid-row: 1; }
-  .mode-business .fields > .date-start { grid-column: 2; grid-row: 1; }
+  .mode-business .fields .date-start { grid-column: 2; grid-row: 1; }
   .mode-business .fields > .option-direction { grid-column: 3; grid-row: 1; max-width: 225px; }
   .mode-business .fields > .number-quantity { grid-column: 4; grid-row: 1; max-width: 195px; }
   .mode-business .fields > .date-pair { display: contents; }
   .mode-business .fields .date-end { grid-column: 4; grid-row: 1; }
   .mode-business .fields .swap { grid-column: 3; grid-row: 1; }
-  .mode-business .fields > .option-inclusion { grid-column: 5; grid-row: 1; }
+  .mode-business .fields > .option-inclusion { grid-column: 5; grid-row: 1; max-width: 190px; }
   .mode-business .fields > .exceptions { grid-column: 5; grid-row: 1; }
   .mode-business:has(.date-pair) .fields > .exceptions { grid-column: 6; }
   .mode-repeat .fields {
@@ -588,8 +564,9 @@ main { position: relative; isolation: isolate; display: flex; flex-direction: co
   .mode-repeat .fields > .number-nth,
   .mode-repeat .fields > .number-occurrence { grid-column: 4; grid-row: 1; }
   .mode-deadline .fields {
-    grid-template-columns: minmax(0, 1.2fr) minmax(0, .78fr) minmax(0, 2.45fr) minmax(0, .78fr) 46px;
+    grid-template-columns: minmax(150px, 1.18fr) minmax(111px, .75fr) minmax(0, 1.34fr) minmax(111px, .75fr) 190px;
   }
+  .mode-deadline .number-control { padding-inline: 2px; }
   .mode-deadline .fields > .date-end { grid-column: 1; grid-row: 1; }
   .mode-deadline .fields > .number-quantity { grid-column: 2; grid-row: 1; }
   .mode-deadline .fields > .option-lead { grid-column: 3; grid-row: 1; }
@@ -597,20 +574,19 @@ main { position: relative; isolation: isolate; display: flex; flex-direction: co
   .mode-deadline .fields > .exceptions { grid-column: 5; grid-row: 1; }
 }
 @media (min-width: 1366px) {
+  .mode-deadline .fields {
+    grid-template-columns: minmax(150px, 1.2fr) minmax(111px, .78fr) minmax(338px, 2.45fr) minmax(111px, .78fr) 190px;
+    column-gap: 8px;
+  }
   .mode-arithmetic .fields {
     grid-template-columns: minmax(0, 1.06fr) minmax(0, .98fr) minmax(0, .78fr) minmax(0, 1.74fr) minmax(0, 1.05fr);
   }
 }
 @media (min-width: 641px) and (max-width: 959px) {
   .fields {
-    display: grid;
     grid-template-columns: repeat(8, minmax(0, 1fr));
-    align-items: end;
-    column-gap: 12px;
-    row-gap: 12px;
+    gap: 12px;
   }
-  .fields > .field,
-  .fields > .field:only-child { max-width: none; }
   .mode-properties .fields > .date-field,
   .mode-countdown .fields > .date-field { grid-column: 1 / span 4; grid-row: 1; max-width: 270px; }
   .mode-calendar .fields > .date-pair { grid-column: 1 / -1; grid-row: 1; max-width: 600px; }
@@ -637,7 +613,7 @@ main { position: relative; isolation: isolate; display: flex; flex-direction: co
   .mode-business:not(:has(.date-pair)) .fields > .option-direction { grid-column: 3 / span 2; grid-row: 1; }
   .mode-business .fields > .number-quantity { grid-column: 2; grid-row: 2; max-width: 195px; }
   .mode-business .fields > .option-inclusion { grid-column: 2; grid-row: 2; }
-  .mode-business .fields > .exceptions { grid-column: 3 / span 2; grid-row: 2; justify-self: start; }
+  .mode-business .fields > .exceptions { grid-column: 3 / span 2; grid-row: 2; max-width: 230px; }
   .mode-repeat .fields > .option-recurrence { grid-column: 1 / span 3; grid-row: 1; }
   .mode-repeat .fields > .date-start { grid-column: 4 / span 3; grid-row: 1; }
   .mode-repeat .fields > .option-weekday { grid-column: 7 / span 2; grid-row: 1; }
@@ -648,7 +624,7 @@ main { position: relative; isolation: isolate; display: flex; flex-direction: co
   .mode-deadline .fields > .number-quantity { grid-column: 4 / span 2; grid-row: 1; }
   .mode-deadline .fields > .option-lead { grid-column: 6 / span 3; grid-row: 1; }
   .mode-deadline .fields > .number-reminder { grid-column: 1 / span 3; grid-row: 2; }
-  .mode-deadline .fields > .exceptions { grid-column: 4; grid-row: 2; justify-self: start; }
+  .mode-deadline .fields > .exceptions { grid-column: 4 / span 4; grid-row: 2; max-width: 230px; }
   .mode-interval .fields > .option-intervalMode { grid-column: 1 / span 2; grid-row: 1; }
   .mode-interval .fields .date-start { grid-column: 3 / span 3; grid-row: 1; }
   .mode-interval .fields > .option-period { grid-column: 6 / span 3; grid-row: 1; }
@@ -661,45 +637,35 @@ main { position: relative; isolation: isolate; display: flex; flex-direction: co
   .mode-interval .fields .date-field { max-width: none; }
 }
 @media (max-width: 640px) {
-  .fields {
-    display: grid;
-    align-items: end;
-    column-gap: 8px;
-    row-gap: 8px;
-  }
-  .fields > .field,
-  .fields > .field:only-child { max-width: none; }
-  .parameters .picker-toggle { white-space: nowrap; }
+  .mode-calendar .date-pair,
+  .mode-distance .date-pair { grid-column: 1 / -1; grid-row: 1; }
 }
 @media (min-width: 480px) and (max-width: 640px) {
   .fields { grid-template-columns: repeat(6, minmax(0, 1fr)); }
   .date-control input { font-size: 13.5px; }
   .mode-properties .fields > .date-field,
   .mode-countdown .fields > .date-field { grid-column: 1 / span 3; grid-row: 1; }
-  .mode-calendar .fields > .date-pair { grid-column: 1 / -1; grid-row: 1; }
   .mode-anniversary .fields > .date-field:first-child { grid-column: 1 / span 3; grid-row: 1; }
   .mode-anniversary .fields > .date-field:last-child { grid-column: 4 / span 3; grid-row: 1; }
-  .mode-distance .fields > .date-pair { grid-column: 1 / -1; grid-row: 1; }
   .mode-distance .fields > .option-inclusion { grid-column: 1 / span 2; grid-row: 2; }
   .mode-arithmetic .fields > .date-start { grid-column: 1 / span 3; grid-row: 1; }
   .mode-arithmetic .fields > .option-direction { grid-column: 4 / span 3; grid-row: 1; }
   .mode-arithmetic .fields > .number-quantity { grid-column: 1 / span 2; grid-row: 2; }
   .mode-arithmetic .fields > .option-unit { grid-column: 3 / span 2; grid-row: 2; }
   .mode-arithmetic .fields > .option-roll { grid-column: 5 / span 2; grid-row: 2; }
-  .mode-business .fields > .option-businessMode { grid-column: 1 / span 2; grid-row: 1; }
-  .mode-business .fields > .date-pair { display: contents; }
-  .mode-business .fields .date-start { grid-column: 3 / span 2; grid-row: 1; }
-  .mode-business .fields .date-end { grid-column: 5 / span 2; grid-row: 1; }
-  .mode-business .fields > .option-direction { grid-column: 5 / span 2; grid-row: 1; }
-  .mode-business .fields > .number-quantity { grid-column: 1 / span 2; grid-row: 2; }
-  .mode-business .fields > .option-inclusion { grid-column: 1 / span 2; grid-row: 2; }
-  .mode-business .fields .swap { grid-column: 3; grid-row: 2; justify-self: center; margin-bottom: 0; }
-  .mode-business .fields > .exceptions { grid-column: 5; grid-row: 2; justify-self: start; }
+  .mode-business .fields > .date-pair { grid-column: 1 / -1; grid-row: 1; }
+  /* Keep the date track aligned with the pair when the swap control is absent. */
+  .mode-business .fields > .date-start { grid-column: 1 / span 3; grid-row: 1; margin-inline-end: calc(var(--control-height) / 2); }
+  .mode-business .fields > .option-direction { grid-column: 4 / span 3; grid-row: 1; margin-inline-start: calc(var(--control-height) / 2); }
+  .mode-business .fields > .option-businessMode { grid-column: 1 / span 2; grid-row: 2; }
+  .mode-business .fields > .number-quantity,
+  .mode-business .fields > .option-inclusion { grid-column: 3 / span 2; grid-row: 2; }
+  .mode-business .fields > .exceptions { grid-column: 5 / span 2; grid-row: 2; }
   .mode-deadline .fields > .date-end { grid-column: 1 / span 2; grid-row: 1; }
   .mode-deadline .fields > .number-quantity { grid-column: 3 / span 2; grid-row: 1; }
   .mode-deadline .fields > .number-reminder { grid-column: 5 / span 2; grid-row: 1; }
   .mode-deadline .fields > .option-lead { grid-column: 1 / span 3; grid-row: 2; }
-  .mode-deadline .fields > .exceptions { grid-column: 4; grid-row: 2; justify-self: start; }
+  .mode-deadline .fields > .exceptions { grid-column: 4 / span 3; grid-row: 2; }
   .mode-repeat .fields > .option-recurrence { grid-column: 1 / span 3; grid-row: 1; }
   .mode-repeat .fields > .date-start { grid-column: 4 / span 3; grid-row: 1; }
   .mode-repeat .fields > .option-weekday { grid-column: 1 / span 2; grid-row: 2; }
@@ -718,38 +684,40 @@ main { position: relative; isolation: isolate; display: flex; flex-direction: co
 }
 @media (max-width: 479px) {
   .fields { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .mode-calendar .date-control > input, .mode-distance .date-control > input { font-size: 13px; }
+  .mode-calendar .date-control > .icon-button, .mode-distance .date-control > .icon-button { width: 24px; }
   .mode-properties .fields > .date-field,
   .mode-countdown .fields > .date-field { grid-column: 1 / span 3; grid-row: 1; }
-  .mode-calendar .fields > .date-pair,
-  .mode-distance .fields > .date-pair { display: contents; }
-  .mode-calendar .fields .date-start { grid-column: 1 / span 2; grid-row: 1; }
-  .mode-calendar .fields .date-end { grid-column: 3 / span 2; grid-row: 1; }
-  .mode-calendar .fields .swap { grid-column: 1 / -1; grid-row: 2; justify-self: center; margin-bottom: 0; }
   .mode-anniversary .fields > .date-field:first-child { grid-column: 1 / span 2; grid-row: 1; }
   .mode-anniversary .fields > .date-field:last-child { grid-column: 3 / span 2; grid-row: 1; }
-  .mode-distance .fields .date-start { grid-column: 1 / span 2; grid-row: 1; }
-  .mode-distance .fields .date-end { grid-column: 3 / span 2; grid-row: 1; }
   .mode-distance .fields > .option-inclusion { grid-column: 1 / span 2; grid-row: 2; }
-  .mode-distance .fields .swap { grid-column: 3; grid-row: 2; justify-self: center; margin-bottom: 0; }
   .mode-arithmetic .fields > .date-start { grid-column: 1 / -1; grid-row: 1; }
   .mode-arithmetic .fields > .option-direction { grid-column: 1 / span 2; grid-row: 2; }
   .mode-arithmetic .fields > .number-quantity { grid-column: 3 / span 2; grid-row: 2; }
   .mode-arithmetic .fields > .option-unit { grid-column: 1 / span 2; grid-row: 3; }
   .mode-arithmetic .fields > .option-roll { grid-column: 3 / span 2; grid-row: 3; }
-  .mode-business .fields > .option-businessMode { grid-column: 1 / span 2; grid-row: 1; }
+  .mode-business, .mode-deadline {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) 32px;
+    align-items: end;
+  }
+  .mode-business .fields, .mode-deadline .fields { display: contents; }
+  .mode-business .reset, .mode-deadline .reset { grid-column: 3; grid-row: 1; }
+  .mode-business .fields > .option-businessMode { grid-column: 1; grid-row: 1; }
   .mode-business .fields > .date-pair { display: contents; }
-  .mode-business .fields .date-start { grid-column: 3 / span 2; grid-row: 1; }
-  .mode-business .fields > .option-direction { grid-column: 1 / span 2; grid-row: 2; }
-  .mode-business .fields > .number-quantity { grid-column: 3 / span 2; grid-row: 2; }
-  .mode-business .fields .date-end { grid-column: 3 / span 2; grid-row: 2; }
-  .mode-business .fields > .option-inclusion { grid-column: 1 / span 2; grid-row: 2; }
-  .mode-business .fields .swap { grid-column: 1 / span 2; grid-row: 3; justify-self: end; margin-bottom: 0; }
-  .mode-business .fields > .exceptions { grid-column: 3; grid-row: 3; justify-self: start; }
-  .mode-deadline .fields > .date-end { grid-column: 1 / span 2; grid-row: 1; }
-  .mode-deadline .fields > .number-quantity { grid-column: 3 / span 2; grid-row: 1; }
-  .mode-deadline .fields > .option-lead { grid-column: 1 / span 3; grid-row: 2; }
-  .mode-deadline .fields > .number-reminder { grid-column: 1 / span 3; grid-row: 3; }
-  .mode-deadline .fields > .exceptions { grid-column: 4; grid-row: 3; justify-self: start; }
+  .mode-business .fields .date-start { grid-column: 2; grid-row: 1; }
+  .mode-business .fields > .option-direction,
+  .mode-business .fields > .option-inclusion { grid-column: 1; grid-row: 2; }
+  .mode-business .fields > .number-quantity,
+  .mode-business .fields .date-end { grid-column: 2; grid-row: 2; }
+  .mode-business .fields .swap { grid-column: 3; grid-row: 2; align-self: start; justify-self: center; width: 40px; height: 40px; }
+  .mode-business .fields .swap svg { rotate: 90deg; }
+  .mode-business .fields > .exceptions { grid-column: 1 / -1; grid-row: 3; }
+  .mode-deadline .fields > .date-end { grid-column: 1; grid-row: 1; }
+  .mode-deadline .fields > .number-quantity { grid-column: 2; grid-row: 1; }
+  .mode-deadline .fields > .option-lead { grid-column: 1 / span 2; grid-row: 2; }
+  .mode-deadline .fields > .number-reminder { grid-column: 1; grid-row: 3; }
+  .mode-deadline .fields > .exceptions { grid-column: 2 / -1; grid-row: 3; }
   .mode-repeat .fields > .option-recurrence { grid-column: 1 / -1; grid-row: 1; }
   .mode-repeat .fields > .date-start { grid-column: 1 / -1; grid-row: 2; }
   .mode-repeat .fields > .option-weekday { grid-column: 1 / span 2; grid-row: 3; }
@@ -767,6 +735,13 @@ main { position: relative; isolation: isolate; display: flex; flex-direction: co
   .mode-interval .fields .date-field { max-width: none; }
 }
 @media (max-width: 359px) {
+  .mode-calendar .date-pair,
+  .mode-distance .date-pair { grid-template-columns: minmax(0, 1fr) var(--control-height); gap: 8px; }
+  :is(.mode-calendar, .mode-distance) .date-start { grid-column: 1; grid-row: 1; }
+  :is(.mode-calendar, .mode-distance) .date-end { grid-column: 1; grid-row: 2; }
+  :is(.mode-calendar, .mode-distance) .swap { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
+  :is(.mode-calendar, .mode-distance) .swap svg { rotate: 90deg; }
+  .mode-distance .fields > .option-inclusion { grid-column: 1 / -1; margin-inline-end: calc(var(--control-height) + 8px); }
   .mode-anniversary .fields > .date-field:first-child { grid-column: 1 / -1; grid-row: 1; }
   .mode-anniversary .fields > .date-field:last-child { grid-column: 1 / -1; grid-row: 2; }
 }

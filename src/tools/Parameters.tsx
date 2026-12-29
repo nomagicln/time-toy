@@ -1,4 +1,4 @@
-import { memo, useEffect, type ReactNode } from 'react'
+import { memo, useLayoutEffect, useRef, type ReactNode } from 'react'
 import { useLocale } from '../i18n/context'
 import type { Message } from '../i18n/messages'
 import type { DateKey, Inputs, Mode } from '../time/model'
@@ -29,16 +29,18 @@ export function dateLabel(mode: Mode, key: DateKey, inputs: Inputs): Message {
 }
 
 export const Parameters = memo(function Parameters({ mode, inputs, update, reset }: Props) {
-  const { translate, weekdays, format, language } = useLocale()
+  const { translate, weekdays, format, number, language } = useLocale()
   const compact = useMediaQuery('(max-width: 959px)')
   const roomy = useMediaQuery('(min-width: 1366px)')
   const exceptions = usePopup()
   const showExceptions = mode === 'business' || (mode === 'deadline' && inputs.lead === 'workday')
   const exceptionCount = inputs.holidays.length + inputs.makeup.length
   const { close } = exceptions
-  useEffect(() => {
-    if (!showExceptions) close()
-  }, [showExceptions, close])
+  const previousMode = useRef(mode)
+  useLayoutEffect(() => {
+    if (exceptions.open && (!showExceptions || previousMode.current !== mode)) close()
+    previousMode.current = mode
+  }, [mode, showExceptions, exceptions.open, close])
   const dateField = (key: DateKey, prefix = '') => {
     const label = prefix + translate(dateLabel(mode, key, inputs))
     const tone = ['start', 'birthday', 'otherStart'].includes(key) ? 'blue' : 'gold'
@@ -108,7 +110,7 @@ export const Parameters = memo(function Parameters({ mode, inputs, update, reset
       </>
       case 'deadline': return <>
         {dateField('end')}{amount('quantity', 'lead')}
-        {options('lead', 'unit', [['day', translate('total')], ['workday', translate('workdays')], ['week', translate('week')]])}
+        {options('lead', 'unit', [['day', translate('total')], ['workday', translate('workdays')], ['week', translate('week')]], !roomy)}
         {amount('reminder', 'reminder', 0, 3650)}
       </>
       case 'repeat': return <>
@@ -136,13 +138,16 @@ export const Parameters = memo(function Parameters({ mode, inputs, update, reset
     <div className="fields">
       {content()}
       {showExceptions && <div className="exceptions" ref={exceptions.anchor}>
-        <IconButton className="exceptions-toggle" icon="date" size={19} label={translate('exceptions')} aria-haspopup="dialog"
+        <Button className="exceptions-toggle" aria-haspopup="dialog"
+          aria-label={exceptionCount ? `${translate('holidaySettings')} · ${number(exceptionCount)}` : translate('holidaySettings')}
           feedback="press" {...exceptions.triggerProps} onClick={exceptions.toggle}>
-          <Icon name="date" size={19} />
-          {exceptionCount > 0 && <span className="exceptions-count" aria-hidden="true">{exceptionCount}</span>}
-        </IconButton>
-        {exceptions.open && <Popup className="exceptions-options" id={exceptions.id} role="dialog" aria-label={translate('exceptions')}>
-          <div className="exceptions-title"><span>{translate('exceptions')}</span>
+          <Icon name="date" size={17} />
+          <span className="exceptions-label">{translate('holidaySettings')}</span>
+          <span className="exceptions-short">{translate('exceptions')}</span>
+          {exceptionCount > 0 && <span className="exceptions-count">{number(exceptionCount)}</span>}
+        </Button>
+        {exceptions.open && <Popup className="exceptions-options" id={exceptions.id} role="dialog" aria-label={translate('holidaySettings')}>
+          <div className="exceptions-title"><span>{translate('holidaySettings')}</span>
             <IconButton icon="close" label={translate('close')} size={16} feedback="press" onClick={close} /></div>
           <div className="exceptions-fields">{calendarFields}</div>
         </Popup>}

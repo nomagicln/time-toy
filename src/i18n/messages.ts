@@ -1,4 +1,4 @@
-import { extraMessages } from './messages.extra'
+import { extraMessages } from './messages.extra.ts'
 
 export const languages = [
   ['zh-CN', '简体中文'], ['en', 'English'], ['fr', 'Français'], ['ru', 'Русский'],
@@ -74,6 +74,8 @@ const baseMessages = {
   holidays: ['节假日', 'Holidays', 'Jours fériés', 'Праздники', 'Festivos', 'Feiertage', '祝日'],
   makeup: ['调休上班日', 'Extra workdays', 'Jours travaillés en plus', 'Рабочие выходные', 'Laborables extra', 'Zusätzliche Arbeitstage', '振替出勤日'],
   exceptions: ['例外', 'Exceptions', 'Exceptions', 'Исключения', 'Excepciones', 'Ausnahmen', '例外'],
+  holidaySettings: ['节假日与调休', 'Holidays & overrides', 'Fériés et dérogations', 'Особые дни', 'Festivos y ajustes', 'Feiertage & Ausnahmen', '祝日と振替出勤'],
+  zoomMonth: ['点选月份放大', 'Tap a month to zoom in', 'Touchez un mois pour l’agrandir', 'Нажмите месяц для увеличения', 'Toca un mes para ampliarlo', 'Monat zum Vergrößern antippen', '月を選んで表示'],
   choose: ['选择日期', 'Select dates', 'Choisir des dates', 'Выбрать даты', 'Elegir fechas', 'Daten wählen', '日付を選択'],
   weekend: ['默认周六、周日休息', 'Weekends off by default', 'Week-end non travaillé par défaut', 'По умолчанию сб и вс — выходные', 'Sábados y domingos libres por defecto', 'Samstag und Sonntag sind standardmäßig frei', '初期設定では土日が休日です'],
   due: ['截止日期', 'Deadline', 'Échéance', 'Крайний срок', 'Fecha límite', 'Frist', '期限日'],

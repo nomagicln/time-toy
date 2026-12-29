@@ -2,7 +2,7 @@ import { day, monthOf, move, yearOf, type Range } from './calendar.ts'
 import type { Report } from './calculate.ts'
 
 export function limits(report: Report) {
-  const low = Math.min(report.start, report.end, ...report.ranges.map(range => range[0]))
+  const low = Math.min(report.start, report.end, report.reminder ?? report.start, ...report.ranges.map(range => range[0]))
   const high = Math.max(report.start, report.end, ...report.ranges.map(range => range[1]))
   const first = yearOf(low)
   const last = yearOf(high)

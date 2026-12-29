@@ -81,10 +81,11 @@
   --arc-glow: #ffb44340;
   --wheel-center: #1c2648;
   --wheel-mid: #19213f;
-  --ratio-rest: #565b9f;
+  --ratio-rest: #9283d8;
   --ratio-work: #f6b14b;
   --control-height: 46px;
   --control-radius: 14px;
+  --control-inset: clamp(var(--space-2), 7%, var(--space-3));
   --radius-xs: 8px;
   --radius-sm: 10px;
   --radius-nav: 15px;
@@ -178,7 +179,7 @@
   --arc-glow: #ffa63224;
   --wheel-center: #f0f3ff;
   --wheel-mid: #f3f5ff;
-  --ratio-rest: #d7d4f0;
+  --ratio-rest: #a996e7;
   --ratio-work: #f4ae43;
 }
 
@@ -290,7 +291,7 @@ svg, img { flex: none; display: block; }
 .control input { font-weight: 750; font-size: 17px; letter-spacing: .2px; height: 100%; }
 .control .icon-button { color: var(--muted); }
 .control .icon-button:hover { color: var(--ink); }
-.date-control { position: relative; padding-inline: 15px 4px; }
+.date-control { position: relative; padding-inline: var(--control-inset) 3px; }
 .date-control input { flex: 1; }
 .multi-field input { font-size: 14px; }
 .number-control { padding: 0 4px; }
@@ -328,6 +329,18 @@ svg, img { flex: none; display: block; }
 .segments .button[aria-pressed="true"] {
   color: var(--ink);
 }
+@media (max-width: 1200px) {
+  .segments .button { padding-inline: 6px; }
+}
+:is(.option-direction, .option-businessMode) .segments .button {
+  padding-inline: 3px;
+  font-size: 12px;
+}
+:is(.option-intervalMode, .option-period, .option-lead, .option-unit) .segments .button {
+  padding-inline: 2px;
+  font-size: 12px;
+  line-height: 1.15;
+}
 .segment-pill {
   background: var(--selected);
   box-shadow: var(--shadow-pill);
@@ -336,7 +349,7 @@ svg, img { flex: none; display: block; }
 .picker-toggle {
   width: 100%;
   padding-block: 0;
-  padding-inline: 12px 10px;
+  padding-inline: var(--control-inset) calc(var(--control-inset) - 2px);
   justify-content: space-between;
   gap: 6px;
   border: 1px solid var(--border);
@@ -346,10 +359,24 @@ svg, img { flex: none; display: block; }
   font-size: 13px;
   font-weight: 750;
   white-space: nowrap;
+  text-align: start;
 }
-.picker-toggle svg { color: var(--muted); transition: rotate var(--motion-state) var(--ease-out), color var(--motion-fast); }
+@media (max-width: 640px) {
+  :root { --control-inset: clamp(var(--space-2), 7%, 10px); }
+  .picker-toggle {
+    gap: var(--space-1);
+    font-size: 12.5px;
+    line-height: 1.12;
+  }
+}
+.picker-toggle svg {
+  flex-shrink: 1;
+  min-width: 12px;
+  color: var(--muted);
+  transition: rotate var(--motion-state) var(--ease-out), color var(--motion-fast);
+}
 .picker-toggle[aria-expanded="true"] svg { rotate: 180deg; color: var(--ink); }
-.picker-value { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.picker-value { flex: none; white-space: nowrap; }
 .picker-options {
   inset-inline-start: 0;
   inset-inline-end: auto;
@@ -414,3 +441,23 @@ svg, img { flex: none; display: block; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation-duration: .001ms !important; animation-iteration-count: 1 !important; animation-delay: 0ms !important; }
 }
+
+/* The two date fields share their visual cues with the dial and the summary. */
+.parameters .date-field:has(.dot.blue) { --date-accent: var(--blue-text); }
+.parameters .date-field:has(.dot.gold) { --date-accent: var(--amber); }
+.date-field .field-label { color: var(--date-accent); }
+.date-field .date-control > .icon-button { color: color-mix(in srgb, var(--date-accent) 74%, var(--muted)); }
+.date-field .date-control > .icon-button:hover { color: var(--date-accent); }
+.parameters :is(.control, .segments):not(:hover, :focus-within) {
+  border-color: var(--line);
+  box-shadow: none;
+}
+.exceptions-toggle {
+  border: 1px solid var(--border);
+  border-radius: var(--control-radius);
+  background: var(--panel-soft);
+  font-size: 12.5px;
+  font-weight: 750;
+}
+.exceptions-toggle svg { color: var(--blue-text); }
+.exceptions-toggle:is(:hover, [aria-expanded="true"]) { background: var(--blue-soft); color: var(--blue-text); }

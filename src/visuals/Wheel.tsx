@@ -1,18 +1,21 @@
-import { memo, useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from 'react'
+import { memo, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent } from 'react'
 import { motion } from 'motion/react'
 import { useLocale } from '../i18n/context'
 import type { Report } from '../time/calculate'
-import { asDate, clamp, firstDay, iso, lastDay, monthOf, move } from '../time/calendar'
+import { asDate, clamp, firstDay, iso, lastDay, monthOf, move, yearOf } from '../time/calendar'
 import { arcRanges, dayMarks, rings, type Ring } from '../time/scale'
-import { SpringNumber } from '../ui/SpringNumber'
+import { Icon } from '../ui/controls'
 import { haptic } from '../ui/haptics'
 import { springs } from '../ui/motion'
+import { arrangeMarkers, type Marker, type MarkerName } from './markers'
+import { ReadoutValue } from './ReadoutValue'
 
 interface Props {
   report: Report
   year: number
   value: number
   hint: string
+  label: string
   boundary?: string
   change: (date: number) => void
   changeStart?: (date: number) => void
@@ -74,23 +77,35 @@ function Orbit({ ring, report, radius, width, active }: {
   </g>
 }
 
-function Knob({ angle, radius, end, handle, snap, active, onHover }: {
-  angle: number, radius: number, end: boolean, handle: boolean, snap: boolean, active: boolean,
-  onHover?: (inside: boolean, end: boolean) => void
+function Knob({ marker, rotation, snap, active, onHover }: {
+  marker: Marker, rotation: number, snap: boolean, active: boolean,
+  onHover: (inside: boolean, name: MarkerName) => void
 }) {
-  const color = end ? 'var(--gold)' : 'var(--blue)'
-  return <motion.g className={`knob ${active ? 'is-active' : ''}`} data-handle={handle ? (end ? 'end' : 'start') : undefined}
-    onPointerEnter={event => { if (handle && event.pointerType === 'mouse') onHover?.(true, end) }}
-    onPointerLeave={event => { if (handle && event.pointerType === 'mouse') onHover?.(false, end) }}
-    initial={false} animate={{ rotate: angle }} transition={snap ? { duration: 0 } : springs.rotary}
-    style={{ originX: '21px', originY: `${radius + 21}px` }}>
+  const { name, angle, radius, track, hit, handle } = marker
+  const color = name === 'reminder' ? 'var(--purple)' : name === 'end' ? 'var(--gold)' : 'var(--blue)'
+  // The dial is centered on SVG (0, 0). Motion derives transformOrigin from these axes.
+  return <motion.g className={`knob ${active ? 'is-active' : ''}`} data-marker={name} data-handle={handle ? name : undefined}
+    onPointerEnter={event => { if (event.pointerType === 'mouse') onHover(true, name) }}
+    onPointerLeave={event => { if (event.pointerType === 'mouse') onHover(false, name) }}
+    initial={false} animate={{ rotate: angle }} transition={snap || name === 'reminder' ? { duration: 0 } : springs.rotary}
+    style={{ transformBox: 'view-box', originX: '0px', originY: '0px' }}>
+    {radius !== track && <g pointerEvents="none">
+      <line y1={-track} y2={-radius} stroke={color} strokeWidth="2" />
+      <circle cy={-track} r="3" fill={color} />
+    </g>}
     <g transform={`translate(0 ${-radius})`}>
-      <circle r="21" fill="transparent" />
-      <circle className="knob-halo" r="17" fill={color} opacity=".15" />
-      <g className="knob-core">
-        <circle r="11.5" stroke="var(--knob-edge)" strokeWidth="3.5" fill={color} />
-        <circle r="3.8" fill="#fff" />
-      </g>
+      <circle r={hit} fill="transparent" />
+      {handle ? <>
+        <circle className="knob-halo" r="17" fill={color} opacity=".15" />
+        <g className="knob-core">
+          <circle r="11.5" stroke="var(--knob-edge)" strokeWidth="3.5" fill={color} />
+          <circle r="3.8" fill="var(--knob-edge)" />
+        </g>
+      </> : name === 'reminder' ? <g transform={`rotate(${-angle - rotation})`}>
+        <circle r="12" stroke={color} strokeWidth="2" fill="var(--popup)" />
+        <Icon name="bell" x={-8} y={-8} size={16} color={color} />
+      </g> : <rect x="-7" y="-7" width="14" height="14" rx="3" transform="rotate(45)"
+        fill={color} stroke="var(--canvas)" strokeWidth="2.5" />}
     </g>
   </motion.g>
 }
@@ -103,6 +118,7 @@ interface Spin {
   handle: boolean
   start: boolean
   pointer: number
+  pendingTick?: boolean
 }
 
 function pointerAngle(event: PointerEvent<SVGSVGElement>) {
@@ -110,11 +126,11 @@ function pointerAngle(event: PointerEvent<SVGSVGElement>) {
   return Math.atan2(event.clientY - box.top - box.height / 2, event.clientX - box.left - box.width / 2) * 180 / Math.PI
 }
 
-export const Wheel = memo(function Wheel({ report, year, value, hint, boundary, change, changeStart, resetCount }: Props) {
-  const { translate, months, display, fullDate, language, number: formatNumber } = useLocale()
+export const Wheel = memo(function Wheel({ report, year, value, hint, label, boundary, change, changeStart, resetCount }: Props) {
+  const { translate, months, fullDate, language } = useLocale()
   const [rotation, setRotation] = useState(0)
   const [dragging, setDragging] = useState(false)
-  const [hover, setHover] = useState<{ end: boolean } | null>(null)
+  const [hover, setHover] = useState<MarkerName | null>(null)
   const spin = useRef<Spin | null>(null)
   useLayoutEffect(() => {
     spin.current = null
@@ -122,43 +138,59 @@ export const Wheel = memo(function Wheel({ report, year, value, hint, boundary, 
     setHover(null)
     setRotation(0)
   }, [resetCount])
-  const scales = useMemo(() => rings(report, year), [report, year])
+  const editingStart = hover === 'start' && !!changeStart
+  const draggedDate = dragging ? (editingStart ? report.start : value) : undefined
+  const scales = useMemo(() => {
+    const visible = rings(report, year)
+    if (draggedDate !== undefined && !visible.some(ring => ring.contains(draggedDate))) {
+      return rings(report, yearOf(draggedDate))
+    }
+    return visible
+  }, [report, year, draggedDate])
   const selected = scales.find(ring => ring.year === year) ?? scales[0]
   const count = scales.length
   const width = count === 1 ? 17 : count === 2 ? 13 : 10
   const radius = (index: number) => 186 - index * (width + 11)
-  const blocked = scales.flatMap(ring => [report.start, report.end].filter(ring.contains).map(ring.angle))
+  const markers = arrangeMarkers(scales, radius, report, value, !!changeStart)
   const labelAngle = [180, 0, 90, 270].find(angle =>
-    blocked.every(marker => Math.cos((angle - rotation - marker) * Math.PI / 180) < .95)) ?? 180
-  const { main, sub } = display(report.result)
-  const numeric = report.result.kind === 'days' ? report.result.amount : null
-  const wideGlyph = /[\u2E80-\u30FF\u3400-\u9FFF\uAC00-\uD7AF\uF900-\uFAFF]/u
-  const cjk = wideGlyph.test(main)
-  const visualWidth = Array.from(main).reduce((width, character) => width + (wideGlyph.test(character) ? 1.6 : 1), 0)
-  const size = visualWidth <= 3 ? 'huge' : visualWidth <= 5 ? 'large' : visualWidth <= 9 ? 'medium' : 'small'
-  const hoverRing = hover ? scales.find(ring => ring.contains(hover.end ? report.end : changeStart ? report.start : value)) : undefined
-  const hoverIndex = hoverRing ? scales.indexOf(hoverRing) : -1
-  const tipDate = hoverRing ? (hover?.end ? value : changeStart ? report.start : value) : value
-  const activeMonth = monthOf(hoverRing ? tipDate : value)
-  const tipAngle = (hoverRing ? (hover?.end ? report.end : report.start) : value)
-  const tipRadians = ((hoverRing ? hoverRing.angle(tipAngle) : 0) + rotation - 90) * Math.PI / 180
-  const tipRadius = hoverIndex >= 0 ? radius(hoverIndex) : 0
+    markers.every(marker => Math.cos((angle - rotation - marker.angle) * Math.PI / 180) < .95)) ?? 180
+  const marker = hover ? markers.find(item => item.name === hover)
+    : dragging ? markers.find(item => item.handle && (!changeStart || item.name === 'end')) : undefined
+  const tipDate = draggedDate ?? marker?.date ?? value
+  const activeMonth = monthOf(tipDate)
+  const tipRing = scales.findIndex(ring => ring.contains(tipDate))
+  const tipAngle = marker?.angle ?? scales[tipRing]?.angle(tipDate) ?? 0
+  const tipRadians = (tipAngle + rotation - 90) * Math.PI / 180
+  const tipRadius = marker?.radius ?? (tipRing < 0 ? 186 : radius(tipRing))
   const tipX = 50 + tipRadius * Math.cos(tipRadians) / 560 * 100
   const tipY = 50 + tipRadius * Math.sin(tipRadians) / 560 * 100
+  function tipLabel() {
+    if (editingStart) return translate(report.headline === 'age' ? 'birthday' : 'dateA')
+    if (!marker || marker.handle) return label
+    if (marker.name === 'reminder') return translate('remindOn')
+    if (report.headline === 'latest' || report.headline === 'target') return translate(report.headline)
+    if (report.headline === 'left' || report.headline === 'ago') return translate('today')
+    return translate(marker.name)
+  }
   const set = (date: number) => change(clamp(date, firstDay, lastDay))
   function begin(event: PointerEvent<SVGSVGElement>) {
     if (!event.isPrimary || event.button !== 0) return
+    const name = (event.target as Element).closest('[data-marker]')?.getAttribute('data-marker')
+    const knob = markers.find(item => item.name === name)
     const box = event.currentTarget.getBoundingClientRect()
-    if (Math.hypot(event.clientX - box.left - box.width / 2, event.clientY - box.top - box.height / 2) < box.width * .22) return
+    if (!knob && Math.hypot(event.clientX - box.left - box.width / 2, event.clientY - box.top - box.height / 2) < box.width * .22) return
     event.stopPropagation()
+    if (knob && !knob.handle) {
+      setHover(knob.name)
+      return
+    }
     event.currentTarget.setPointerCapture(event.pointerId)
-    const knob = (event.target as Element).closest('[data-handle]')
-    const start = !!changeStart && knob?.getAttribute('data-handle') === 'start'
+    const start = !!changeStart && knob?.name === 'start'
     spin.current = {
       previous: pointerAngle(event), rotation, sum: 0, initial: start ? report.start : value,
       handle: !!knob, start, pointer: event.pointerId,
     }
-    setHover(knob ? { end: knob.getAttribute('data-handle') === 'end' } : null)
+    setHover(knob?.name ?? null)
     setDragging(true)
   }
   function drag(event: PointerEvent<SVGSVGElement>) {
@@ -171,19 +203,23 @@ export const Wheel = memo(function Wheel({ report, year, value, hint, boundary, 
     const base = move(state.initial, Math.trunc(turns), 'year')
     const adjacent = move(base, Math.sign(turns), 'year')
     if (!state.handle) setRotation((state.rotation + state.sum) % 360)
-    const next = base + Math.round((turns % 1) * Math.abs(adjacent - base))
-    if (event.pointerType === 'touch' && next !== (state.start ? report.start : value)) haptic('tick')
-    if (state.start && changeStart) changeStart(clamp(next, firstDay, lastDay))
-    else if (next !== value) set(next)
+    const next = clamp(base + Math.round((turns % 1) * Math.abs(adjacent - base)), firstDay, lastDay)
+    if (next === (state.start ? report.start : value)) return
+    if (event.pointerType === 'touch') state.pendingTick = haptic('tick', event.nativeEvent) === 'deferred'
+    if (state.start && changeStart) changeStart(next)
+    else change(next)
   }
-  function endDrag() {
+  function endDrag(event: PointerEvent<SVGSVGElement>) {
+    if (spin.current && spin.current.pointer !== event.pointerId) return
+    if (spin.current?.pendingTick && event.type === 'pointerup') haptic('tick', event.nativeEvent)
     spin.current = null
     setDragging(false)
     setHover(null)
   }
-  const knobHover = (inside: boolean, end: boolean) => {
-    if (inside) setHover({ end })
-    else if (!spin.current) setHover(previous => previous?.end === end ? null : previous)
+  const knobHover = (inside: boolean, name: MarkerName) => {
+    if (spin.current) return
+    if (inside) setHover(name)
+    else setHover(previous => previous === name ? null : previous)
   }
   return <div className={`wheel rings-${count}`}>
     <svg viewBox="-280 -280 560 560" className="dial" role="slider" tabIndex={0}
@@ -207,6 +243,7 @@ export const Wheel = memo(function Wheel({ report, year, value, hint, boundary, 
         </linearGradient>
       </defs>
       <g fill="none" transform={`rotate(${rotation})`}>
+        <circle className="dial-touch-area" r="280" fill="transparent" />
         <circle className="dial-orbit" r="270" stroke="var(--orbit-soft)" strokeWidth="2.2" strokeDasharray=".5 10" strokeLinecap="round" />
         <circle className="dial-inner" r="164" stroke="var(--line-soft)" strokeWidth="1.2" />
         {selected.months.map((date, index) => {
@@ -224,28 +261,21 @@ export const Wheel = memo(function Wheel({ report, year, value, hint, boundary, 
             <text textAnchor="middle" dy=".35em" fontWeight="800" fontSize="13"
               fill={ring === selected ? 'var(--amber)' : 'var(--sub)'}>{ring.year}</text>
           </g>)}
-        {scales.map((ring, index) => <g key={ring.year} data-ring={ring.year}>
-          {ring.contains(report.start) && <Knob angle={ring.angle(report.start)} radius={radius(index)}
-            end={false} handle={!!changeStart || value === report.start} snap={dragging}
-            active={dragging && hover?.end === false}
-            onHover={knobHover} />}
-          {ring.contains(report.end) && <Knob angle={ring.angle(report.end)} radius={radius(index)}
-            end handle={value === report.end} snap={dragging}
-            active={dragging && hover?.end === true}
-            onHover={knobHover} />}
+        {scales.map(ring => <g key={ring.year} data-ring={ring.year}>
+          {markers.filter(item => item.year === ring.year).map(item =>
+            <Knob key={item.name} marker={item} rotation={rotation} snap={dragging}
+              active={dragging && hover === item.name} onHover={knobHover} />)}
         </g>)}
       </g>
     </svg>
-    {hoverRing && <div className="wheel-tip" aria-hidden="true" style={{ left: `${tipX}%`, top: `${tipY}%` }}>
-      <i className={hover?.end ? 'end' : 'start'} />{fullDate(tipDate)}
+    {(marker || dragging) && <div className="wheel-tip" aria-hidden="true"
+      style={{ '--tip-x': `${tipX}cqw`, '--tip-y': `${tipY}cqw` } as CSSProperties}>
+      <i className={marker?.name ?? 'input'} /><span>{tipLabel()}</span><bdi>{fullDate(tipDate)}</bdi>
     </div>}
     <div className="readout">
       <motion.span className="kicker" key={`${language}-${report.headline}`} initial={{ opacity: 0.35, y: 3 }}
         animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.22 }}>{translate(report.headline)}</motion.span>
-      <strong className={`main-value ${size} ${cjk ? 'cjk' : ''}`}>
-        {numeric !== null ? <SpringNumber value={numeric} format={formatNumber} language={language} /> : main}
-      </strong>
-      {sub && <span className={`value-unit ${sub.length > 6 ? 'long' : ''}`}>{sub}</span>}
+      <ReadoutValue result={report.result} />
       {boundary && <span className="boundary">{boundary}</span>}
     </div>
   </div>

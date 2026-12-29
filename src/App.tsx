@@ -24,7 +24,7 @@ function Navigation({ mode, select }: { mode: Mode, select: (mode: Mode) => void
   const { anchor, open, toggle, close, id, triggerProps } = usePopup()
   const [ring, setRing] = useState(0)
   return <div className="navigation" ref={anchor}>
-    <Button className="menu-trigger" aria-label={translate('tools')} onClick={toggle} {...triggerProps}>
+    <Button className="menu-trigger" feedback="none" aria-label={translate('tools')} onClick={toggle} {...triggerProps}>
       <Icon name="menu" size={21} /><Sticker kind={mode} size={24} /><span>{translate(mode)}</span>
     </Button>
     <nav id={id} aria-label={translate('tools')} data-open={open}>

@@ -68,6 +68,8 @@ export const extraMessages = {
   holidays: { ko: '공휴일', ar: 'العطلات' },
   makeup: { ko: '대체 근무일', ar: 'أيام عمل إضافية' },
   exceptions: { ko: '예외', ar: 'الاستثناءات' },
+  holidaySettings: { ko: '공휴일 및 대체 근무일', ar: 'العطلات وأيام التعويض' },
+  zoomMonth: { ko: '월을 눌러 확대', ar: 'اضغط على الشهر لتكبيره' },
   choose: { ko: '날짜 선택', ar: 'اختر التواريخ' },
   weekend: { ko: '기본 토요일·일요일 휴무', ar: 'افتراضيًا: السبت والأحد عطلة' },
   due: { ko: '마감일', ar: 'الموعد النهائي' },
